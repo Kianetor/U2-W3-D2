@@ -34,10 +34,55 @@ class LibroDigitale extends Libro {
   }
 }
 
+/* Storage Key */
+
+const STORAGE_KEY = "libri";
+
+
+/* Funzione salva */
+
+function salvaLibri() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(libri));
+}
+
+/* Funzione carica */
+
+function caricaLibri() {
+  const stringa = localStorage.getItem(STORAGE_KEY);
+  if (stringa === null) {
+    return [];
+  }
+  
+  const oggettiPuri = JSON.parse(stringa);
+
+  let maxId = 0;
+
+  const istanzeRiformate = oggettiPuri.map(d => {
+    let l;
+    if (d.dimensioneMb !== undefined) {
+      l = new LibroDigitale(d.titolo, d.autore, d.anno, d.dimensioneMb);
+    } else {
+      l = new Libro(d.titolo, d.autore, d.anno);
+    }
+
+
+    l.id = d.id;
+    l.letto = d.letto;
+
+    if (l.id > maxId) maxId = l.id;
+    
+    return l;
+  });
+
+  
+  Libro.contatore = maxId;
+
+  return istanzeRiformate;
+}
 
 // === Stato ===
 
-const libri = [];
+let libri = caricaLibri();
 
 
 // === Render ===
@@ -91,6 +136,11 @@ document.getElementById("aggiungi-libro").addEventListener("submit", (e) => {
   }
 
   libri.push(nuovo);
+
+// Salvataggio su localStorage prima del render
+  salvaLibri();
+
+
   renderLibri();
   e.target.reset();
   document.getElementById("campo-dimensione").setAttribute("hidden", "");
